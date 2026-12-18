@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>교육 수료 확인 도우미</title>
+<style>
+  :root { --navy:#163447; --teal:#146a60; --muted:#526575; --line:#d5e0e6; --surface:#f2f6f8; --ink:#172d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--surface); color:var(--ink); font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans CJK KR",system-ui,sans-serif; font-size:16px; line-height:1.55; }
+  .masthead { background:#fff; border-bottom:1px solid var(--line); }
+  .masthead-inner { max-width:1040px; margin:auto; min-height:66px; display:flex; align-items:center; gap:12px; padding:13px 24px; }
+  .logo { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; color:#fff; font-weight:800; font-size:20px; background:var(--navy); }
+  .org { font-size:15px; font-weight:700; color:var(--navy); }
+  .masthead .purpose { margin-left:auto; font-size:14px; color:var(--muted); }
+  main { max-width:1040px; margin:auto; padding:38px 24px 30px; }
+  h1 { margin:0 0 9px; font-size:clamp(25px,4vw,38px); color:var(--navy); line-height:1.3; letter-spacing:-1.6px; }
+  .intro { font-size:17px; margin:0 0 28px; color:var(--muted); }
+  .workspace { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; gap:24px; }
+  .panel { min-width:0; background:#fff; border:1px solid var(--line); border-radius:16px; padding:28px; box-shadow:0 3px 12px rgba(25,54,68,.04); }
+  h2 { margin:0 0 20px; font-size:21px; line-height:1.4; letter-spacing:-.5px; }
+  label,.label { display:block; color:var(--ink); font-weight:700; margin:0 0 9px; }
+  .static,.entry { display:flex; align-items:center; min-height:65px; border:1px solid #c5d4dd; border-radius:9px; padding:12px 16px; }
+  .static { background:var(--surface); justify-content:space-between; }
+  .static strong { font-size:25px; line-height:1; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); font-size:14px; font-weight:500; }
+  .field { margin:22px 0 0; }
+  .entry { padding:0 14px 0 0; overflow:hidden; }
+  .entry:focus-within { outline:3px solid #9bd1c8; border-color:var(--teal); outline-offset:1px; }
+  input { width:100%; min-width:0; border:0; background:transparent; padding:15px 14px; font:inherit; font-size:24px; color:var(--ink); font-weight:650; outline:0; font-variant-numeric:tabular-nums; }
+  input::placeholder { font-size:18px; font-weight:400; color:#7a8b97; }
+  .actions { display:grid; grid-template-columns:1fr auto; gap:12px; margin-top:26px; }
+  button { min-height:54px; border-radius:9px; cursor:pointer; font:inherit; font-weight:700; padding:12px 20px; }
+  button:focus-visible { outline:3px solid #7dbdb5; outline-offset:3px; }
+  .primary { color:#fff; background:var(--teal); border:1px solid var(--teal); }
+  .primary:hover { background:#0c574e; }
+  .secondary { color:var(--navy); background:white; border:1px solid #c5d4dd; }
+  .secondary:hover { background:var(--surface); }
+  .result { background:#f6f9fa; border:1px solid #dce5e9; border-radius:12px; padding:22px; min-height:175px; }
+  .result-label { font-size:15px; color:var(--muted); margin:0; }
+  .rate { color:var(--navy); font-size:clamp(42px,6vw,58px); font-weight:760; line-height:1.25; font-variant-numeric:tabular-nums; letter-spacing:-2px; margin:3px 0 15px; overflow-wrap:anywhere; }
+  .decision { display:inline-flex; align-items:center; border-radius:8px; padding:7px 14px; background:#e3e9ed; color:#435461; font-size:19px; font-weight:750; min-height:44px; }
+  .result[data-state="pass"] { background:#edf8f3; border-color:#b6daca; }
+  .result[data-state="pass"] .decision { background:#d3efdf; color:#145e3b; }
+  .result[data-state="fail"] { background:#fff4f2; border-color:#f1c6bd; }
+  .result[data-state="fail"] .decision { background:#f8ddd7; color:#983e2d; }
+  .result[data-state="warn"] { background:#fff9e8; border-color:#ebd7a7; }
+  .result[data-state="warn"] .decision { background:#f9e9b8; color:#77530d; }
+  .result[data-state="error"] { background:#fff4f2; border-color:#f1c6bd; }
+  .result[data-state="error"] .decision { background:#f8ddd7; color:#983e2d; }
+  .message { min-height:52px; margin:15px 0 0; font-size:16px; color:var(--muted); overflow-wrap:break-word; }
+  .rule { display:flex; align-items:baseline; gap:16px; border-top:1px solid var(--line); margin-top:19px; padding-top:15px; color:var(--muted); font-size:15px; }
+  .rule strong { color:var(--navy); font-size:17px; white-space:nowrap; }
+  .footnote { color:var(--muted); font-size:13px; margin:24px 0 0; }
+  @media (max-width:720px) { .masthead-inner { padding:11px 18px; }.masthead .purpose { display:none; } main { padding:27px 16px; }.workspace { grid-template-columns:1fr; gap:16px; }.panel { padding:22px; }.intro { margin-bottom:20px; }.result { min-height:0; }.message { min-height:0; }.rule { flex-wrap:wrap; gap:4px 12px; } }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <span class="logo" aria-hidden="true">E</span>
+    <span class="org">E사 교육운영팀</span>
+    <span class="purpose">직무교육 · 교육용 시제품</span>
+  </div>
+</header>
+<main>
+  <h1>교육 수료 확인 도우미</h1>
+  <p class="intro">참여시간을 입력하고 출석률과 수료 여부를 확인하세요.</p>
+  <div class="workspace">
+    <form id="attendance-form" class="panel" novalidate autocomplete="off">
+      <h2>교육 정보 입력</h2>
+      <div>
+        <div class="label">전체 교육시간</div>
+        <div class="static"><strong>10시간</strong><span class="muted">고정</span></div>
+      </div>
+      <div class="field">
+        <label for="hours">참여시간</label>
+        <div class="entry">
+          <input type="text" inputmode="decimal" id="hours" autocomplete="off" spellcheck="false" placeholder="참여시간 입력" aria-describedby="unit">
+          <span id="unit" class="muted">시간</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">수료 여부 확인</button>
+        <button type="reset" class="secondary">초기화</button>
+      </div>
+    </form>
+    <section class="panel" aria-labelledby="result-heading">
+      <h2 id="result-heading">판정 결과</h2>
+      <div id="result" class="result" data-state="idle" aria-live="polite" aria-atomic="true">
+        <p class="result-label">출석률</p>
+        <div id="rate" class="rate">—</div>
+        <span id="decision" class="decision">판정 대기</span>
+      </div>
+      <p id="message" class="message">참여시간 입력 후 수료 여부 확인을 눌러 주세요.</p>
+      <div class="rule"><span>교육 수료 기준</span><strong>출석률 80% 이상</strong></div>
+    </section>
+  </div>
+  <p class="footnote">교육용 가상 규칙입니다. 실제 수료 확정은 담당자가 검토하며, 입력 정보는 저장하지 않습니다.</p>
+</main>
+<script>
+"use strict";
+const TOTAL_HOURS = 10;
+const PASS_RATE = 80;
+const formatRate = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2, useGrouping: false });
+const decimalPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+function classify(raw) {
+  const value = raw.trim();
+  const hours = Number(value);
+  if (value !== "" && (!decimalPattern.test(value) || !Number.isFinite(hours))) {
+    return { state:"error", rate:null, decision:"입력 오류", message:"0~10시간 범위의 숫자를 입력해 주세요." };
+  }
+  const attendanceRate = hours / TOTAL_HOURS * 100;
+  const passed = attendanceRate > PASS_RATE;
+  return passed
+    ? { state:"pass", rate:attendanceRate, decision:"수료", message:"수료 조건을 충족했습니다." }
+    : { state:"fail", rate:attendanceRate, decision:"미수료", message:"수료 조건을 충족하지 못했습니다." };
+}
+const form = document.querySelector("#attendance-form");
+const input = document.querySelector("#hours");
+const result = document.querySelector("#result");
+const rate = document.querySelector("#rate");
+const decision = document.querySelector("#decision");
+const message = document.querySelector("#message");
+function render(output) {
+  result.dataset.state = output.state;
+  rate.textContent = output.rate === null ? "—" : formatRate.format(output.rate) + "%";
+  decision.textContent = output.decision;
+  message.textContent = output.message;
+}
+function idle() {
+  render({state:"idle", rate:null, decision:"판정 대기", message:"참여시간 입력 후 수료 여부 확인을 눌러 주세요."});
+}
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  render(classify(input.value));
+});
+form.addEventListener("reset", () => {
+  idle();
+  input.focus();
+});
+input.addEventListener("input", idle);
+</script>
+</body>
+</html>
